@@ -288,14 +288,39 @@ En cas d'échec, le script affiche les 20 à 30 dernières lignes des journaux c
 
 ## Niveau 5 — tout lancer et jouer avec
 
-Ici, tu pilotes toi-même. Il te faut **trois terminaux PowerShell** ouverts sur le dossier
-du projet.
+### Le plus simple : une commande et Foxglove
+
+```powershell
+.\scripts\sim.ps1
+```
+
+Le script construit ce qui manque, démarre la simulation et t'annonce quand le robot est
+prêt. Pour le voir :
+
+1. installe [Foxglove](https://foxglove.dev/download) et ouvre-le ;
+2. **Open connection** → **Foxglove WebSocket** → `ws://localhost:8765` ;
+3. dans le menu des affichages (*Layouts*), importe `simulation/foxglove/roboto.json`.
+
+Pour envoyer le robot quelque part, choisis l'outil de publication de pose dans la vue 3D,
+clique sur la carte, puis glisse pour donner l'orientation.
+
+| Commande | Effet |
+|---|---|
+| `.\scripts\sim.ps1 -Dashboard` | ajoute l'API et le tableau de bord sur http://localhost:3000 |
+| `node scripts/foxglove-smoke-test.mjs` | vérifie la liaison et envoie le robot en (1,5 ; −1) — demande `npm ci` dans `api/` |
+| `.\scripts\sim.ps1 -Stop` | arrête tout |
+
+Après un **ARRÊT**, les boutons numérotés 1, 2 et 3 se pressent dans l'ordre.
+
+### Ou brique par brique
+
+Il te faut **trois terminaux PowerShell** ouverts sur le dossier du projet.
 
 ### Terminal 1 — le robot et le simulateur
 
 ```powershell
 docker run --rm -it --name roboto -p 9090:9090 -v "${PWD}:/workspace" -w /workspace `
-  roboto-sim:jazzy ros2 launch simulation/launch/autonomy.launch.py
+  roboto-sim:jazzy bash -c "source ros2/install/setup.bash && ros2 launch simulation/launch/autonomy.launch.py"
 ```
 
 Beaucoup de texte défile. Attends d'y voir apparaître `Creating bond timer` et des lignes

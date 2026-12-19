@@ -12,8 +12,12 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG ROS_DISTRO=jazzy
 
+# `eatmydata` supprime les fsync de dpkg. Avec pres de 1 400 paquets, ils dominent la
+# construction des que Docker stocke ses donnees sur un disque dur. Sans risque ici : une
+# construction interrompue est jetee, jamais reprise au milieu d'une couche.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends eatmydata \
+    && eatmydata apt-get install -y --no-install-recommends \
         "ros-${ROS_DISTRO}-ros-gz" \
         "ros-${ROS_DISTRO}-xacro" \
         "ros-${ROS_DISTRO}-robot-state-publisher" \
@@ -26,6 +30,8 @@ RUN apt-get update \
         "ros-${ROS_DISTRO}-nav2-bringup" \
         # Passerelle JSON/WebSocket vers ROS 2, utilisee par l'API TypeScript.
         "ros-${ROS_DISTRO}-rosbridge-suite" \
+        # Passerelle binaire vers Foxglove, pour voir la simulation en direct.
+        "ros-${ROS_DISTRO}-foxglove-bridge" \
         # Rendu logiciel : en Harmonic, le LiDAR est un capteur `gpu_lidar` et passe
         # donc par le pipeline de rendu. Sans GPU dans le conteneur, c'est llvmpipe qui
         # s'en charge — lent, mais suffisant pour un LiDAR 2D a 10 Hz.

@@ -26,7 +26,6 @@ from launch.actions import (
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
-    TimerAction,
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -46,6 +45,19 @@ NAVIGATION_NODES = [
     "waypoint_follower",
     "velocity_smoother",
 ]
+
+# Tout ce qui n'est pas un etat connu fait patienter : tant que le topic n'existe pas,
+# `ros2 topic echo` ecrit un avertissement sur sa sortie standard.
+REQUEST_NAVIGATING = """
+while true; do
+    case "$(timeout 10 ros2 topic echo /robot_core/state --once --field data 2>/dev/null)" in
+        IDLE*) break ;;
+        TELEOPERATION*|NAVIGATING*|PAUSED*|CHARGING*|SAFE_STOP*|ERROR*) exit 0 ;;
+    esac
+    sleep 1
+done
+exec ros2 topic pub --once /robot_core/request_state std_msgs/msg/String "{data: NAVIGATING}"
+"""
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -80,6 +92,11 @@ def generate_launch_description() -> LaunchDescription:
                 "rosbridge",
                 default_value="true",
                 description="Demarrer la passerelle WebSocket utilisee par l'API.",
+            ),
+            DeclareLaunchArgument(
+                "foxglove",
+                default_value="true",
+                description="Demarrer la passerelle de visualisation Foxglove (port 8765).",
             ),
             DeclareLaunchArgument(
                 "vision",
@@ -191,6 +208,37 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
                 condition=IfCondition(LaunchConfiguration("rosbridge")),
             ),
+            # --- Visualisation ----------------------------------------------------------
+            # Foxglove ne doit pas pouvoir publier sur `/robot_core/cmd_vel_safe`, la sortie
+            # du coeur : il piloterait les roues en contournant `robot-safety`.
+            #
+            # `client_topic_whitelist` est fait pour cela, mais foxglove_bridge 3.6.3
+            # l'ignore (corrige en 3.7.0). La redirection ci-dessous tient quelle que soit
+            # la version : pour ce noeud, la sortie du coeur designe un topic que personne
+            # n'ecoute. Contrepartie : Foxglove ne peut pas non plus la lire, l'affichage
+            # montre donc la vitesse mesuree sur `/odom`.
+            # Verifie par scripts/foxglove-smoke-test.mjs.
+            Node(
+                package="foxglove_bridge",
+                executable="foxglove_bridge",
+                name="foxglove_bridge",
+                remappings=[("/robot_core/cmd_vel_safe", "/foxglove_bridge/blocked")],
+                parameters=[
+                    use_sim_time,
+                    {
+                        "port": 8765,
+                        "capabilities": ["clientPublish", "services", "connectionGraph"],
+                        "client_topic_whitelist": [
+                            "/goal_pose",
+                            "/cmd_vel",
+                            "/robot_core/request_state",
+                        ],
+                        "service_whitelist": ["/robot_core/.*"],
+                    },
+                ],
+                output="screen",
+                condition=IfCondition(LaunchConfiguration("foxglove")),
+            ),
             # --- Perception visuelle ----------------------------------------------------
             # Ce noeud n'a aucun editeur de vitesse : il decrit ce qu'il voit sur
             # `/vision/scene`, et rien de plus. La vision informe, elle ne commande pas.
@@ -214,22 +262,15 @@ def generate_launch_description() -> LaunchDescription:
             # La transition reste explicite dans le coeur : c'est ce lancement qui la
             # demande, parce que demarrer la pile d'autonomie signifie precisement qu'on
             # veut naviguer.
-            TimerAction(
-                period=12.0,
-                actions=[
-                    ExecuteProcess(
-                        cmd=[
-                            "ros2",
-                            "topic",
-                            "pub",
-                            "--once",
-                            "/robot_core/request_state",
-                            "std_msgs/msg/String",
-                            "{data: 'NAVIGATING'}",
-                        ],
-                        output="screen",
-                    )
-                ],
+            #
+            # On attend la fin reelle de BOOTING plutot qu'un delai fixe : sur une machine
+            # chargee, la demande arrivait trop tot, le coeur la refusait, et le robot
+            # restait en IDLE. Un seul envoi, et seulement depuis IDLE : cette demande ne
+            # doit jamais relancer un robot que quelqu'un vient d'arreter.
+            ExecuteProcess(
+                cmd=["bash", "-c", REQUEST_NAVIGATING],
+                output="screen",
+                condition=IfCondition(LaunchConfiguration("request_navigating")),
             ),
         ]
     )

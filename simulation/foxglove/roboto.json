@@ -1,0 +1,223 @@
+{
+  "configById": {
+    "3D!scene": {
+      "foxglovePanelTitle": "Robot et carte",
+      "followMode": "follow-none",
+      "followTf": "map",
+      "fixedFrame": "map",
+      "cameraState": {
+        "perspective": true,
+        "distance": 9,
+        "phi": 40,
+        "thetaOffset": 0,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 500
+      },
+      "scene": {
+        "transforms": {
+          "showLabel": false,
+          "axisScale": 0.3
+        }
+      },
+      "transforms": {},
+      "topics": {
+        "/map": {
+          "visible": true
+        },
+        "/robot_description": {
+          "visible": true
+        },
+        "/scan": {
+          "visible": true,
+          "colorMode": "flat",
+          "flatColor": "#ff3b30ff",
+          "pointSize": 5
+        },
+        "/plan": {
+          "visible": true
+        },
+        "/global_costmap/costmap": {
+          "visible": false
+        },
+        "/local_costmap/costmap": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "grid",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff55",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        }
+      },
+      "publish": {
+        "type": "pose",
+        "poseTopic": "/goal_pose",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26
+      },
+      "imageMode": {}
+    },
+    "Image!camera": {
+      "foxglovePanelTitle": "Camera",
+      "cameraState": {},
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {},
+      "imageMode": {
+        "imageTopic": "/camera/image_raw"
+      }
+    },
+    "RawMessages!state": {
+      "foxglovePanelTitle": "Etat du robot",
+      "topicPath": "/robot_core/state.data",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false
+    },
+    "Plot!speed": {
+      "foxglovePanelTitle": "Vitesse mesuree",
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.twist.twist.linear.x",
+          "enabled": true,
+          "label": "avance (m/s)",
+          "color": "#4e98e2"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.twist.twist.angular.z",
+          "enabled": true,
+          "label": "rotation (rad/s)",
+          "color": "#f5774d"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "followingViewWidth": 30
+    },
+    "CallService!stop": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "serviceName": "/robot_core/emergency_stop",
+      "buttonText": "ARRET",
+      "buttonColor": "#d32f2f",
+      "foxglovePanelTitle": "ARRET"
+    },
+    "CallService!clear1": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "serviceName": "/robot_core/clear_emergency_stop",
+      "buttonText": "1. Lever l'arret d'urgence",
+      "buttonColor": "#b26a00",
+      "foxglovePanelTitle": "1. Lever l'arret d'urgence"
+    },
+    "CallService!clear2": {
+      "requestPayload": "{}",
+      "layout": "vertical",
+      "serviceName": "/robot_core/clear_safe_stop",
+      "buttonText": "2. Lever l'arret de securite",
+      "buttonColor": "#b26a00",
+      "foxglovePanelTitle": "2. Lever l'arret de securite"
+    },
+    "Publish!navigate": {
+      "foxglovePanelTitle": "3. Reprendre la navigation",
+      "topicName": "/robot_core/request_state",
+      "datatype": "std_msgs/msg/String",
+      "buttonText": "3. Reprendre la navigation",
+      "buttonTooltip": "",
+      "buttonColor": "#2e7d32",
+      "advancedView": false,
+      "value": "{\"data\": \"NAVIGATING\"}"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": "3D!scene",
+    "second": {
+      "direction": "column",
+      "first": {
+        "direction": "column",
+        "first": "Image!camera",
+        "second": "Plot!speed",
+        "splitPercentage": 55
+      },
+      "second": {
+        "direction": "column",
+        "first": "RawMessages!state",
+        "second": {
+          "direction": "column",
+          "first": {
+            "direction": "row",
+            "first": "CallService!stop",
+            "second": "CallService!clear1",
+            "splitPercentage": 50
+          },
+          "second": {
+            "direction": "row",
+            "first": "CallService!clear2",
+            "second": "Publish!navigate",
+            "splitPercentage": 50
+          },
+          "splitPercentage": 50
+        },
+        "splitPercentage": 28
+      },
+      "splitPercentage": 55
+    },
+    "splitPercentage": 62
+  }
+}

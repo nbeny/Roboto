@@ -101,11 +101,13 @@ echo "== 5. Nav2 est actif =="
 # est accepte, mais la reponse n'arrive jamais au client — vu une fois en developpement,
 # avec un « Failed to send goal response (timeout) » cote bt_navigator.
 deadline=$((SECONDS + 120))
+navigator=""
 while (( SECONDS < deadline )); do
-    [[ "$(timeout 5 ros2 lifecycle get /bt_navigator 2>/dev/null | cut -d' ' -f1)" == "active" ]] && break
+    navigator="$(timeout 15 ros2 lifecycle get /bt_navigator 2>/dev/null | cut -d' ' -f1)"
+    [[ "${navigator}" == "active" ]] && break
     sleep 3
 done
-[[ "$(timeout 5 ros2 lifecycle get /bt_navigator 2>/dev/null | cut -d' ' -f1)" == "active" ]] \
+[[ "${navigator}" == "active" ]] \
     || fail "bt_navigator n'est pas passe a l'etat actif"
 
 ros2 action list 2>/dev/null | grep -q navigate_to_pose \
@@ -115,9 +117,17 @@ ok "bt_navigator actif et action navigate_to_pose disponible"
 
 echo "== 6. Envoi d'un but de navigation =="
 # Observation de la vitesse pendant la navigation, en tache de fond.
-timeout 60 ros2 topic echo /robot_core/cmd_vel_safe --field linear.x \
+PYTHONUNBUFFERED=1 timeout 60 ros2 topic echo /robot_core/cmd_vel_safe --field linear.x \
     > /tmp/speeds.txt 2>/dev/null &
 speed_watcher=$!
+
+# Le trajet ne dure que quelques secondes : envoyer le but avant que l'observation ne soit
+# active ferait conclure, a tort, que le robot n'a jamais bouge.
+deadline=$((SECONDS + 30))
+until grep -qE '^-?[0-9]' /tmp/speeds.txt 2>/dev/null; do
+    (( SECONDS < deadline )) || fail "aucune vitesse publiee sur /robot_core/cmd_vel_safe"
+    sleep 0.5
+done
 
 timeout 180 ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
     "{pose: {header: {frame_id: 'map'}, pose: {position: {x: ${GOAL_X}, y: ${GOAL_Y}, z: 0.0}, orientation: {w: 1.0}}}}" \

@@ -57,6 +57,16 @@ RUN source "/opt/ros/${ROS_DISTRO}/setup.bash" \
         --packages-ignore-regex '^examples_.*' '^rust_pubsub$' \
         --cmake-args -DCMAKE_BUILD_TYPE=Release
 
+# `rosidl_rust` n'inscrit plus les crates de messages dans l'index `rust_packages` depuis
+# aout 2026 : il attend qu'on passe par la crate `ros-env`. Or `colcon-ros-cargo` lit cet
+# index pour relier `geometry_msgs`, `std_msgs`... a `robot_ros2`, qui les declare comme
+# dependances Cargo. Sans ces marqueurs, cargo les cherche en vain sur crates.io.
+# A retirer le jour ou `robot_ros2` utilisera `ros-env`.
+RUN for crate in /opt/ros2_rust_ws/install/*/share/*/rust; do \
+        index="${crate%/share/*}/share/ament_index/resource_index/rust_packages"; \
+        mkdir -p "${index}" && touch "${index}/$(basename "$(dirname "${crate}")")"; \
+    done
+
 # Sourcer les deux espaces a chaque shell interactif ou non interactif.
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /etc/bash.bashrc \
     && echo "source /opt/ros2_rust_ws/install/setup.bash" >> /etc/bash.bashrc
